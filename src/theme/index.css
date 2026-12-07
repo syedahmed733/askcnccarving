@@ -1,0 +1,20 @@
+/*
+ * Theme entry point. Imported once, in src/main.tsx.
+ * Every colour, font, corner radius, shadow and transition of the website is
+ * defined in the files below. See ./README.md for what each file controls.
+ */
+@import './tokens/typography.css';
+@import 'tailwindcss';
+
+@import './tokens/colors/primary.css';
+@import './tokens/colors/secondary.css';
+@import './tokens/colors/highlight.css';
+@import './tokens/colors/text.css';
+@import './tokens/colors/background.css';
+@import './tokens/colors/border.css';
+@import './tokens/colors/status.css';
+@import './tokens/radius.css';
+@import './tokens/shadow.css';
+@import './tokens/motion.css';
+
+@import './base.css';

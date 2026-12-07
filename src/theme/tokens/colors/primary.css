@@ -1,0 +1,11 @@
+/*
+ * PRIMARY: the main action colour.
+ * Used by: main buttons ("Apply to Front Wall", "Details"), the active filter chip,
+ * the loading pill.
+ * Classes: bg-primary, text-primary, border-primary, text-on-primary
+ */
+@theme {
+  --color-primary: #1f1c19;
+  /* Text and icons placed on top of the primary colour. */
+  --color-on-primary: #faf7f2;
+}

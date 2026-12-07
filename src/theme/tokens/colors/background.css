@@ -1,0 +1,20 @@
+/*
+ * BACKGROUND: page and panel fills.
+ * Classes: bg-background, bg-surface, bg-surface-muted, bg-surface-strong,
+ *          bg-neutral, bg-overlay, text-on-overlay
+ */
+@theme {
+  /* Page background. */
+  --color-background: #faf7f2;
+  /* Raised panels on the page: side panel, toggle knobs, active segment. */
+  --color-surface: #ffffff;
+  /* Soft fill: image wells, chips, hover state of list rows. */
+  --color-surface-muted: #f1ebe2;
+  /* Stronger fill: hover state of chips. */
+  --color-surface-strong: #e4dacb;
+  /* Inactive controls: switch track when off, disabled buttons, drag handles. */
+  --color-neutral: #cdbfab;
+  /* Dark layer behind dialogs and sheets (used with opacity, e.g. bg-overlay/40). */
+  --color-overlay: #1f1c19;
+  --color-on-overlay: #faf7f2;
+}

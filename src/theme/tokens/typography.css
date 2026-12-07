@@ -1,0 +1,25 @@
+/*
+ * TYPOGRAPHY: fonts and the two small text sizes the interface uses.
+ *
+ * To change a font: install it (npm i @fontsource/<name>), replace the @import
+ * lines below and update --font-sans or --font-display.
+ *
+ * Classes: font-sans, font-display, text-label, text-caption
+ * Tailwind's own sizes (text-xs, text-sm, text-xl ...) can also be overridden
+ * here, e.g. --text-sm: 0.9rem;
+ */
+@import '@fontsource-variable/inter';
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/600.css';
+
+@theme {
+  /* Body text, buttons, form controls. */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Headings, product codes, room name. */
+  --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+
+  /* Chips, tabs, small buttons (13 px). */
+  --text-label: 0.8125rem;
+  /* Section labels, codes on tabs, material line (11 px). */
+  --text-caption: 0.6875rem;
+}

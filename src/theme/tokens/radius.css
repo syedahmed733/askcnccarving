@@ -1,0 +1,17 @@
+/*
+ * RADIUS: corner rounding. Small values keep the premium, architectural look;
+ * raise them for a softer style or set them to 0 for sharp corners.
+ * Classes: rounded-sm, rounded-md, rounded-lg, rounded-xl, rounded-2xl
+ * (rounded-full is always a circle/pill and is not affected.)
+ */
+@theme {
+  --radius-sm: 0.25rem;
+  /* Buttons, cards, image wells. */
+  --radius-md: 0.375rem;
+  /* Empty-state boxes. */
+  --radius-lg: 0.5rem;
+  /* Dialogs. */
+  --radius-xl: 0.75rem;
+  /* Mobile bottom sheet. */
+  --radius-2xl: 1rem;
+}

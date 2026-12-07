@@ -1,0 +1,9 @@
+/*
+ * STATUS: colours that carry meaning.
+ * Classes: text-danger, border-danger-line
+ */
+@theme {
+  /* Destructive actions such as "Remove". */
+  --color-danger: oklch(50.5% 0.213 27.518);
+  --color-danger-line: oklch(80.8% 0.114 19.571);
+}

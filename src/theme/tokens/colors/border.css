@@ -1,0 +1,10 @@
+/*
+ * BORDER: lines, dividers and outlines of cards.
+ * Classes: border-line, ring-line, divide-line, border-line-strong, ring-line-strong
+ */
+@theme {
+  /* Default dividers and card outlines. */
+  --color-line: #e4dacb;
+  /* Outlined buttons, dashed empty states, hover outlines. */
+  --color-line-strong: #cdbfab;
+}

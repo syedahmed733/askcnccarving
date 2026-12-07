@@ -1,0 +1,10 @@
+/*
+ * SECONDARY: the brand accent (brass/bronze).
+ * Used by: category labels above product names, small decorative accents.
+ * Classes: text-secondary, bg-secondary, border-secondary, text-on-secondary
+ */
+@theme {
+  --color-secondary: #9a7646;
+  /* Text and icons placed on top of the secondary colour. */
+  --color-on-secondary: #ffffff;
+}

@@ -1,0 +1,16 @@
+/*
+ * HIGHLIGHT: selection and focus colour. Keep it different from the secondary
+ * colour so "selected" never looks like decoration.
+ * Used by: the selected wall/ceiling outline in the 3D room, the active design
+ * card, the selected surface tab, switches, sliders and keyboard focus rings.
+ * Classes: bg-highlight, text-highlight, ring-highlight, border-highlight,
+ *          outline-highlight, accent-highlight, text-on-highlight
+ *
+ * The 3D room reads --color-highlight too (see ../../scene.ts), so changing it
+ * here also changes the outline drawn on the walls.
+ */
+@theme static {
+  --color-highlight: #2f8fe0;
+  /* Text and icons placed on top of the highlight colour. */
+  --color-on-highlight: #ffffff;
+}

@@ -1,0 +1,12 @@
+/*
+ * TEXT: colours for words and icons on the page background.
+ * Classes: text-foreground, text-foreground-muted, text-foreground-subtle
+ */
+@theme {
+  /* Headings, body text, icons. */
+  --color-foreground: #1f1c19;
+  /* Secondary text: descriptions, inactive tabs and chips. */
+  --color-foreground-muted: #5c554d;
+  /* Least important text: hints, captions, section labels. */
+  --color-foreground-subtle: #8b8379;
+}

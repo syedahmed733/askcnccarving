@@ -1,0 +1,8 @@
+/*
+ * MOTION: speed and easing of hover/selection transitions (every `transition` class).
+ * Visitors who ask their device for reduced motion get no animation (see ../base.css).
+ */
+@theme {
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}

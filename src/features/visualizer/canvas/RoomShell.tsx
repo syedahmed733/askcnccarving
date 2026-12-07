@@ -1,0 +1,231 @@
+import { useEffect, useMemo } from 'react';
+import { MeshReflectorMaterial, useTexture } from '@react-three/drei';
+import type { ThreeEvent } from '@react-three/fiber';
+import { BoxGeometry, Color, InstancedMesh, MeshStandardMaterial, Object3D, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import { LED_COLOR } from '../materials/finishes';
+import { LIVING } from '../rooms/livingRoom';
+import { COLLIDER_FLAG } from './CameraRig';
+import { WALNUT_URL } from './designs/useDesignTextures';
+import { BacklightGlow, EdgeGlow } from './Glow';
+import { useQuality } from './quality';
+
+const { width: W, depth: D, height: H, dropHeight: DH, border: B, column: C, ledGap: G } = LIVING;
+const FEATURE_W = W - 2 * C - 2 * G;
+const CEILING_WHITE = '#efebe4';
+
+/** Fixed parts of the room swallow clicks so the wall behind is not selected by accident. */
+const block = (e: ThreeEvent<PointerEvent | MouseEvent>) => e.stopPropagation();
+
+function useRepeatTexture(url: string, repeat: [number, number], srgb = true): Texture {
+  const source = useTexture(url);
+  const [rx, ry] = repeat;
+  const tex = useMemo(() => {
+    const t = source.clone();
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.anisotropy = 8;
+    if (srgb) t.colorSpace = SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  }, [source, rx, ry, srgb]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
+}
+
+function MarbleFloor() {
+  const quality = useQuality((s) => s.quality);
+  const map = useRepeatTexture('/assets/textures/marble_01/diffuse.jpg', [W / 1.6, D / 1.6]);
+  const rough = useRepeatTexture('/assets/textures/marble_01/rough.jpg', [W / 1.6, D / 1.6], false);
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} userData={{ [COLLIDER_FLAG]: true }}>
+      <planeGeometry args={[W, D]} />
+      {quality === 'high' ? (
+        <MeshReflectorMaterial
+          map={map}
+          roughnessMap={rough}
+          color="#f2ede6"
+          roughness={0.35}
+          metalness={0}
+          blur={[400, 120]}
+          resolution={512}
+          mixBlur={1}
+          mixStrength={0.55}
+          mixContrast={1}
+          depthScale={0.6}
+          minDepthThreshold={0.6}
+          maxDepthThreshold={1.3}
+          mirror={0}
+        />
+      ) : (
+        <meshStandardMaterial map={map} roughnessMap={rough} color="#f2ede6" roughness={0.3} />
+      )}
+    </mesh>
+  );
+}
+
+/** Drop-ceiling border with a recessed tray, warm LED cove and downlights. */
+function TrayCeiling() {
+  const inner = { width: W - 2 * B, height: D - 2 * B };
+  const t = H - DH;
+  const parts: { pos: [number, number, number]; size: [number, number, number] }[] = [
+    { pos: [0, DH + t / 2, -D / 2 + B / 2], size: [W, t, B] },
+    { pos: [0, DH + t / 2, D / 2 - B / 2], size: [W, t, B] },
+    { pos: [-W / 2 + B / 2, DH + t / 2, 0], size: [B, t, D - 2 * B] },
+    { pos: [W / 2 - B / 2, DH + t / 2, 0], size: [B, t, D - 2 * B] },
+  ];
+  const strip = new Color(LED_COLOR).multiplyScalar(3.2);
+  const ledLines: { pos: [number, number, number]; size: [number, number, number] }[] = [
+    { pos: [0, H - 0.012, -inner.height / 2 + 0.006], size: [inner.width, 0.012, 0.012] },
+    { pos: [0, H - 0.012, inner.height / 2 - 0.006], size: [inner.width, 0.012, 0.012] },
+    { pos: [-inner.width / 2 + 0.006, H - 0.012, 0], size: [0.012, 0.012, inner.height] },
+    { pos: [inner.width / 2 - 0.006, H - 0.012, 0], size: [0.012, 0.012, inner.height] },
+  ];
+  return (
+    <group onClick={block} onPointerOver={block}>
+      {parts.map((p, i) => (
+        <mesh key={i} position={p.pos} userData={{ [COLLIDER_FLAG]: true }}>
+          <boxGeometry args={p.size} />
+          <meshStandardMaterial color={CEILING_WHITE} roughness={0.92} />
+        </mesh>
+      ))}
+      {ledLines.map((l, i) => (
+        <mesh key={i} position={l.pos} raycast={() => null}>
+          <boxGeometry args={l.size} />
+          <meshBasicMaterial color={strip} toneMapped={false} />
+        </mesh>
+      ))}
+      {/* Cove light washing the tray ceiling from its edges. */}
+      <EdgeGlow size={inner} spread={0.7} position={[0, H - 0.008, 0]} rotation={[Math.PI / 2, 0, 0]} intensity={0.75} />
+    </group>
+  );
+}
+
+export const DOWNLIGHTS: { pos: [number, number, number]; aim: [number, number, number] }[] = [
+  // Front (feature) wall
+  { pos: [-1.6, DH - 0.005, -D / 2 + 0.3], aim: [-1.6, 0.2, -D / 2] },
+  { pos: [0, DH - 0.005, -D / 2 + 0.3], aim: [0, 0.2, -D / 2] },
+  { pos: [1.6, DH - 0.005, -D / 2 + 0.3], aim: [1.6, 0.2, -D / 2] },
+  // Side walls
+  { pos: [-W / 2 + 0.3, DH - 0.005, -0.9], aim: [-W / 2, 0.2, -0.9] },
+  { pos: [-W / 2 + 0.3, DH - 0.005, 1.0], aim: [-W / 2, 0.2, 1.0] },
+  { pos: [W / 2 - 0.3, DH - 0.005, -0.9], aim: [W / 2, 0.2, -0.9] },
+  { pos: [W / 2 - 0.3, DH - 0.005, 1.0], aim: [W / 2, 0.2, 1.0] },
+  // Back wall
+  { pos: [-1.6, DH - 0.005, D / 2 - 0.3], aim: [-1.6, 0.2, D / 2] },
+  { pos: [1.6, DH - 0.005, D / 2 - 0.3], aim: [1.6, 0.2, D / 2] },
+];
+
+function DownlightFittings() {
+  const glow = new Color('#fff1dc').multiplyScalar(6);
+  return (
+    <>
+      {DOWNLIGHTS.map((d, i) => (
+        <group key={i} position={d.pos}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} raycast={() => null}>
+            <ringGeometry args={[0.035, 0.05, 32]} />
+            <meshStandardMaterial color="#d9d4cc" metalness={0.6} roughness={0.3} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} raycast={() => null}>
+            <circleGeometry args={[0.035, 32]} />
+            <meshBasicMaterial color={glow} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
+/** Fluted walnut columns either side of the feature wall, with vertical LED strips. */
+function FlutedColumns() {
+  const wood = useRepeatTexture(WALNUT_URL, [0.06, 1.2]);
+  const slat = { w: 0.045, gap: 0.016, d: 0.04 };
+  const count = Math.floor((C - slat.gap) / (slat.w + slat.gap));
+
+  const [mesh, backing] = useMemo(() => {
+    const geom = new BoxGeometry(slat.w, DH, slat.d);
+    const mat = new MeshStandardMaterial({ map: wood, roughness: 0.55, color: '#ffffff' });
+    const inst = new InstancedMesh(geom, mat, count * 2);
+    const o = new Object3D();
+    let k = 0;
+    for (const side of [-1, 1]) {
+      const x0 = side * (W / 2 - C / 2);
+      const span = count * slat.w + (count - 1) * slat.gap;
+      for (let i = 0; i < count; i++) {
+        o.position.set(x0 - span / 2 + slat.w / 2 + i * (slat.w + slat.gap), DH / 2, -D / 2 + 0.018 + slat.d / 2);
+        o.updateMatrix();
+        inst.setMatrixAt(k++, o.matrix);
+      }
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    const back = new MeshStandardMaterial({ color: '#2a211b', roughness: 0.8 });
+    return [inst, back];
+  }, [wood, count, slat.w, slat.gap, slat.d]);
+  useEffect(
+    () => () => {
+      mesh.geometry.dispose();
+      (mesh.material as MeshStandardMaterial).dispose();
+      backing.dispose();
+    },
+    [mesh, backing],
+  );
+
+  const led = new Color(LED_COLOR).multiplyScalar(3);
+  const ledX = FEATURE_W / 2 + G / 2;
+
+  return (
+    <group onClick={block} onPointerOver={block}>
+      <primitive object={mesh} raycast={() => null} />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <mesh position={[side * (W / 2 - C / 2), DH / 2, -D / 2 + 0.009]} material={backing}>
+            <boxGeometry args={[C, DH, 0.018]} />
+          </mesh>
+          <mesh position={[side * ledX, DH / 2, -D / 2 + 0.02]} raycast={() => null}>
+            <boxGeometry args={[0.012, DH, 0.012]} />
+            <meshBasicMaterial color={led} toneMapped={false} />
+          </mesh>
+          {/* LED light spilling onto the edge of the feature wall. */}
+          <BacklightGlow
+            inner={{ width: 0.02, height: DH - 0.2 }}
+            spread={0.3}
+            position={[side * ledX, DH / 2, -D / 2 + 0.003]}
+            intensity={0.7}
+          />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Slim recessed skirting (shadow gap) along all walls. */
+function ShadowGap() {
+  const h = 0.06;
+  const items: { pos: [number, number, number]; size: [number, number, number] }[] = [
+    { pos: [0, h / 2, -D / 2 + 0.006], size: [FEATURE_W, h, 0.012] },
+    { pos: [0, h / 2, D / 2 - 0.006], size: [W, h, 0.012] },
+    { pos: [-W / 2 + 0.006, h / 2, 0], size: [0.012, h, D] },
+    { pos: [W / 2 - 0.006, h / 2, 0], size: [0.012, h, D] },
+  ];
+  return (
+    <>
+      {items.map((s, i) => (
+        <mesh key={i} position={s.pos} raycast={() => null}>
+          <boxGeometry args={s.size} />
+          <meshStandardMaterial color="#26231f" roughness={0.6} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+export function RoomShell() {
+  return (
+    <>
+      <MarbleFloor />
+      <TrayCeiling />
+      <DownlightFittings />
+      <FlutedColumns />
+      <ShadowGap />
+    </>
+  );
+}
