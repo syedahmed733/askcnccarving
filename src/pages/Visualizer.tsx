@@ -130,7 +130,7 @@ export default function VisualizerPage() {
               <Icon name="sliders" className="size-4" /> Details
             </button>
             <p className="pointer-events-none absolute right-4 bottom-3 hidden text-xs text-foreground-muted/80 md:block">
-              Drag to look around · Scroll to zoom · Click a wall or the ceiling to select it
+              Drag to look around · Scroll to zoom · Click a wall, the ceiling or the partition to select it
             </p>
             <LoadingPill />
           </div>

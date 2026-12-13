@@ -8,6 +8,8 @@ import { useAnnouncer } from '../ui/announcer';
 
 /** Starting layout and finish for a design, following how each product type is usually installed. */
 export function defaultOptions(product: Product, surfaceType: SurfaceType): DesignOptions {
+  // One walnut board filling the frame, lit from behind, as joinery room dividers are usually made.
+  if (surfaceType === 'partition') return { layout: 'full', panelCount: 1, finish: 'walnut', backlight: true };
   const ceiling = surfaceType === 'ceiling';
   switch (product.categoryId) {
     case 'mdf-grill-boards':
@@ -48,7 +50,13 @@ export function useDesignActions() {
       const currentKind = current && catalogueService.getProduct(current.productId)?.design?.kind;
       const options: DesignOptions =
         current && currentKind === product.design.kind
-          ? { layout: current.layout, panelCount: current.panelCount, finish: current.finish, backlight: current.backlight }
+          ? {
+              layout: current.layout,
+              panelCount: current.panelCount,
+              finish: current.finish,
+              finishColor: current.finishColor,
+              backlight: current.backlight,
+            }
           : defaultOptions(product, surface.type);
 
       applyDesign(surfaceId, productId, options);

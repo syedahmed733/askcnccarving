@@ -1,5 +1,5 @@
 import type { CameraControlsImpl } from '@react-three/drei';
-import type { CameraView } from '../../../types/visualizer';
+import type { CameraView, Vec3 } from '../../../types/visualizer';
 
 /**
  * Lets UI outside the <Canvas> (toolbar buttons) drive the camera.
@@ -22,6 +22,14 @@ export function moveCamera(view: CameraView, animate = true): void {
   if (!c) return;
   void c.setLookAt(...view.position, ...view.target, animate);
   cameraBridge.invalidate();
+}
+
+/** Where the camera is now, or null before the canvas is mounted. */
+export function cameraPosition(): Vec3 | null {
+  const c = cameraBridge.controls;
+  if (!c) return null;
+  const { x, y, z } = c.camera.position;
+  return [x, y, z];
 }
 
 export function dollyCamera(distance: number): void {

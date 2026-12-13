@@ -11,6 +11,15 @@ const categoriesById = new Map(categories.map((c) => [c.id, c]));
  * Read access to the product catalogue. Today it reads local JSON; the same
  * interface can later be backed by an API.
  */
+/**
+ * A partition is seen from both sides, so it takes cut-out boards (MDF grill and acrylic
+ * grill work) of any size. Walls and the ceiling follow the catalogue's own surface list.
+ */
+function fitsSurface(p: Product, surfaceType: SurfaceType): boolean {
+  if (surfaceType === 'partition') return p.design?.kind === 'grill';
+  return p.surfaces.includes(surfaceType);
+}
+
 export const catalogueService = {
   getCategories(): Category[] {
     return [...categories].sort((a, b) => a.order - b.order);
@@ -33,13 +42,13 @@ export const catalogueService = {
     return products.filter(
       (p) =>
         p.design !== null &&
-        (!filter.surfaceType || p.surfaces.includes(filter.surfaceType)) &&
+        (!filter.surfaceType || fitsSurface(p, filter.surfaceType)) &&
         (!filter.categoryId || p.categoryId === filter.categoryId),
     );
   },
 
   isCompatible(productId: string, surfaceType: SurfaceType): boolean {
     const p = productsById.get(productId);
-    return !!p?.design && p.surfaces.includes(surfaceType);
+    return !!p?.design && fitsSurface(p, surfaceType);
   },
 };
