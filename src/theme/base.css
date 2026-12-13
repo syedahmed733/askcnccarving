@@ -2,11 +2,16 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Links to sections of the page (#visualizer) glide instead of jumping. */
+    scroll-behavior: smooth;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
   @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
     *,
     *::before,
     *::after {

@@ -471,7 +471,7 @@ function PartitionSizeField() {
         />
       </Field>
 
-      <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+      <label className="relative flex cursor-pointer items-center justify-between gap-3 text-sm">
         <span>
           LED backlight
           <span className="block text-xs text-foreground-subtle">
