@@ -15,6 +15,8 @@ function cssColor(name: string, fallback: string): string {
 export const sceneTheme = {
   /** Outline and tint on the hovered/selected wall or ceiling. */
   highlight: cssColor('--color-highlight', '#2f8fe0'),
+  /** Brand accent on the CNC machine in the home page hero (gantry sides, carriage). */
+  accent: cssColor('--color-secondary', '#9a7646'),
   /** Behind the room, visible only while it loads. */
   backdrop: '#1d1b19',
 };

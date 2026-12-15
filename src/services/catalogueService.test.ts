@@ -38,4 +38,13 @@ describe('catalogue data', () => {
     expect(catalogueService.isCompatible('ASK-067', 'ceiling')).toBe(true);
     expect(catalogueService.isCompatible('ASK-7001', 'wall')).toBe(false); // mirror frames: not a surface finish
   });
+
+  it('offers every cut-out board, and only cut-out boards, for the partition', () => {
+    const partition = catalogueService.getDesigns({ surfaceType: 'partition' });
+    const grills = catalogueService.getDesigns().filter((p) => p.design?.kind === 'grill');
+    expect(partition.length).toBeGreaterThan(0);
+    expect(partition.map((p) => p.id)).toEqual(grills.map((p) => p.id));
+    expect(catalogueService.isCompatible('ASK-118', 'partition')).toBe(true); // MDF grill board
+    expect(catalogueService.isCompatible('ASK-3001', 'partition')).toBe(false); // wave board: solid relief
+  });
 });

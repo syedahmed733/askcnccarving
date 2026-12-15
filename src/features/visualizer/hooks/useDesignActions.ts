@@ -8,6 +8,8 @@ import { useAnnouncer } from '../ui/announcer';
 
 /** Starting layout and finish for a design, following how each product type is usually installed. */
 export function defaultOptions(product: Product, surfaceType: SurfaceType): DesignOptions {
+  // One walnut board filling the frame, lit from behind, as joinery room dividers are usually made.
+  if (surfaceType === 'partition') return { layout: 'full', panelCount: 1, finish: 'walnut', backlight: true };
   const ceiling = surfaceType === 'ceiling';
   switch (product.categoryId) {
     case 'mdf-grill-boards':
@@ -16,11 +18,12 @@ export function defaultOptions(product: Product, surfaceType: SurfaceType): Desi
         ? { layout: 'full', panelCount: 3, finish: 'white', backlight: true }
         : { layout: 'panels', panelCount: 3, finish: 'white', backlight: true };
     case 'sandstone':
-      return { layout: ceiling ? 'full' : 'panels', panelCount: 1, finish: 'natural', backlight: !ceiling };
+      return { layout: ceiling ? 'full' : 'panels', panelCount: 1, finish: 'natural', backlight: true };
+    // A carved ceiling border glows by default; the downlights that used to sit on it are gone.
     case 'mdf-3d-boards':
-      return { layout: 'full', panelCount: 3, finish: 'white', backlight: false };
+      return { layout: 'full', panelCount: 3, finish: 'white', backlight: ceiling };
     default:
-      return { layout: 'full', panelCount: 3, finish: 'natural', backlight: false };
+      return { layout: 'full', panelCount: 3, finish: 'natural', backlight: ceiling };
   }
 }
 
@@ -48,7 +51,13 @@ export function useDesignActions() {
       const currentKind = current && catalogueService.getProduct(current.productId)?.design?.kind;
       const options: DesignOptions =
         current && currentKind === product.design.kind
-          ? { layout: current.layout, panelCount: current.panelCount, finish: current.finish, backlight: current.backlight }
+          ? {
+              layout: current.layout,
+              panelCount: current.panelCount,
+              finish: current.finish,
+              finishColor: current.finishColor,
+              backlight: current.backlight,
+            }
           : defaultOptions(product, surface.type);
 
       applyDesign(surfaceId, productId, options);

@@ -1,25 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useProgress } from '@react-three/drei';
-import { Icon } from '../components/common/Icon';
-import { RoomCanvas } from '../features/visualizer/canvas/RoomCanvas';
-import { useDesignActions } from '../features/visualizer/hooks/useDesignActions';
-import { livingRoom } from '../features/visualizer/rooms/livingRoom';
-import { useAnnouncer } from '../features/visualizer/ui/announcer';
-import { CanvasToolbar } from '../features/visualizer/ui/CanvasToolbar';
-import { DesignTray } from '../features/visualizer/ui/DesignTray';
-import { PreviewDialog } from '../features/visualizer/ui/PreviewDialog';
-import { SurfaceDetails } from '../features/visualizer/ui/SurfaceDetails';
-import { SurfaceList } from '../features/visualizer/ui/SurfaceList';
-import { useVisualizerStore } from '../store/visualizerStore';
-import type { Product } from '../types/catalogue';
+import { Icon } from '../../components/common/Icon';
+import { openSharedConfiguration } from '../quotation/configLink';
+import { QuotationDialog, RequestQuotationButton } from '../quotation/QuotationDialog';
+import { RoomCanvas } from './canvas/RoomCanvas';
+import { useDesignActions } from './hooks/useDesignActions';
+import { livingRoom } from './rooms/livingRoom';
+import { useAnnouncer } from './ui/announcer';
+import { CanvasToolbar } from './ui/CanvasToolbar';
+import { DesignTray } from './ui/DesignTray';
+import { PreviewDialog } from './ui/PreviewDialog';
+import { SurfaceDetails } from './ui/SurfaceDetails';
+import { SurfaceList } from './ui/SurfaceList';
+import { useVisualizerStore } from '../../store/visualizerStore';
+import type { Product } from '../../types/catalogue';
 
+// A link from a quotation request (?design=...) opens the customer's room.
+openSharedConfiguration(useVisualizerStore.getState().loadConfiguration);
+
+let webglSupport: boolean | undefined;
+
+/**
+ * Checked once per page load. The test context is released straight away: browsers keep
+ * only about 16 live WebGL contexts and drop the oldest (the 3D scene on screen) beyond that.
+ */
 function hasWebGL(): boolean {
+  if (webglSupport !== undefined) return webglSupport;
   try {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
+    const gl = c.getContext('webgl2') ?? c.getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    webglSupport = !!gl;
   } catch {
-    return false;
+    webglSupport = false;
   }
+  return webglSupport;
 }
 
 function LoadingPill() {
@@ -80,37 +95,71 @@ function DetailsSheet({ open, onClose }: { open: boolean; onClose(): void }) {
   );
 }
 
-export default function VisualizerPage() {
+/**
+ * The room sits in a scrolling page, so the camera only takes the mouse wheel and touch
+ * gestures after the visitor clicks into it. Scrolling it mostly out of view hands them
+ * back to the page.
+ */
+function useExploreMode(ref: RefObject<HTMLElement | null>) {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !active) return;
+    const io = new IntersectionObserver(([e]) => e.intersectionRatio < 0.4 && setActive(false), { threshold: [0, 0.4] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, active]);
+  return { active, start: () => setActive(true) };
+}
+
+/** The 3D room tool as a section of the home page. Fills the height of its container. */
+export default function VisualizerSection() {
   const room = livingRoom;
   const stageRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<Product | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [quoteOpen, setQuoteOpen] = useState(false);
   const [webgl] = useState(hasWebGL);
   const selectedLabel = useVisualizerStore((s) => room.surfaces.find((x) => x.id === s.selectedSurfaceId)?.label);
   const message = useAnnouncer((s) => s.message);
+  const exploring = useExploreMode(stageRef);
 
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 sm:px-6">
-        <img src="/brand/logo.png" alt="" className="h-8 w-auto" />
-        <span className="font-display text-xl font-semibold tracking-wide text-foreground">United Arts</span>
-        <span className="mx-2 hidden h-5 w-px bg-line-strong sm:block" aria-hidden="true" />
-        <h1 className="hidden text-sm text-foreground-muted sm:block">Design Your Space · {room.name}</h1>
-      </header>
+    <div className="flex h-full flex-col bg-background text-foreground">
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 sm:px-6">
+        <h2 id="visualizer-title" className="font-display text-xl font-semibold">
+          Design your space
+        </h2>
+        <span className="mx-1 h-5 w-px bg-line-strong" aria-hidden="true" />
+        <p className="text-sm text-foreground-muted">{room.name}</p>
+      </div>
 
       <div className="flex min-h-0 flex-1">
-        <main className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <div className="border-b border-line lg:hidden">
             <SurfaceList room={room} variant="tabs" />
           </div>
 
-          <div ref={stageRef} className="relative min-h-[45dvh] flex-1 touch-none bg-surface-muted">
+          <div ref={stageRef} className={`relative min-h-[45dvh] flex-1 bg-surface-muted ${exploring.active ? 'touch-none' : ''}`}>
             {webgl ? (
               <RoomCanvas room={room} />
             ) : (
               <div className="grid size-full place-items-center p-8 text-center text-sm text-foreground-muted">
                 Your browser cannot show the 3D room (WebGL is not available). You can still browse every design below.
               </div>
+            )}
+            {webgl && !exploring.active && (
+              // Until the visitor clicks, scrolling and swiping over the room move the page
+              // instead of zooming or turning the camera.
+              <button
+                type="button"
+                onClick={exploring.start}
+                className="group absolute inset-0 grid cursor-pointer place-items-center bg-overlay/10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-highlight"
+              >
+                <span className="rounded-full bg-background/95 px-5 py-2.5 text-sm font-medium text-foreground shadow-md ring-1 ring-line transition group-hover:bg-background">
+                  Click to explore the room in 3D
+                </span>
+              </button>
             )}
 
             {selectedLabel && (
@@ -122,23 +171,32 @@ export default function VisualizerPage() {
             <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
               <CanvasToolbar fullscreenTarget={stageRef} />
             </div>
-            <button
-              type="button"
-              onClick={() => setDetailsOpen(true)}
-              className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-label text-on-primary shadow-md lg:hidden"
-            >
-              <Icon name="sliders" className="size-4" /> Details
-            </button>
-            <p className="pointer-events-none absolute right-4 bottom-3 hidden text-xs text-foreground-muted/80 md:block">
-              Drag to look around · Scroll to zoom · Click a wall or the ceiling to select it
-            </p>
+            <div className="absolute bottom-3 left-3 flex gap-2 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setDetailsOpen(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-label text-on-primary shadow-md"
+              >
+                <Icon name="sliders" className="size-4" /> Details
+              </button>
+              <RequestQuotationButton
+                room={room}
+                onClick={() => setQuoteOpen(true)}
+                pill
+              />
+            </div>
+            {exploring.active && (
+              <p className="pointer-events-none absolute right-4 bottom-3 hidden text-xs text-foreground-muted/80 md:block">
+                Drag to look around · Scroll to zoom · Click a wall, the ceiling or the partition to select it
+              </p>
+            )}
             <LoadingPill />
           </div>
 
           <DesignTray onPreview={setPreview} />
-        </main>
+        </div>
 
-        <aside className="hidden w-[22rem] shrink-0 flex-col overflow-y-auto border-l border-line bg-surface/60 lg:flex" aria-label="Customization">
+        <aside className="relative hidden w-[22rem] shrink-0 flex-col overflow-y-auto border-l border-line bg-surface/60 lg:flex" aria-label="Customization">
           <div className="border-b border-line p-6">
             <p className="text-caption tracking-[0.18em] text-foreground-subtle uppercase">Room</p>
             <p className="mt-1 font-display text-2xl">{room.name}</p>
@@ -147,6 +205,7 @@ export default function VisualizerPage() {
           <div className="border-b border-line p-6">
             <p className="mb-3 text-caption tracking-[0.18em] text-foreground-subtle uppercase">Surfaces</p>
             <SurfaceList room={room} />
+            <RequestQuotationButton room={room} onClick={() => setQuoteOpen(true)} className="mt-4 w-full" />
           </div>
           <div className="flex-1 p-6">
             <p className="mb-3 text-caption tracking-[0.18em] text-foreground-subtle uppercase">Applied design</p>
@@ -160,6 +219,7 @@ export default function VisualizerPage() {
 
       <PreviewDialog product={preview} onClose={() => setPreview(null)} />
       <DetailsSheet open={detailsOpen} onClose={() => setDetailsOpen(false)} />
+      <QuotationDialog room={room} open={quoteOpen} onClose={() => setQuoteOpen(false)} />
       <div aria-live="polite" className="sr-only">
         {message}
       </div>

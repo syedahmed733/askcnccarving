@@ -10,13 +10,17 @@ interface Props {
   size: Size2;
   selected: boolean;
   hovered: boolean;
+  /** Distance in front of the surface; defaults to just in front of the deepest design. */
+  offset?: number;
 }
 
-/** Tinted overlay and border drawn just in front of a surface. Not interactive. */
-export function SurfaceHighlight({ size, selected, hovered }: Props) {
+/**
+ * Border in front of the selected surface; tinted overlay on a hovered one. Not interactive.
+ * The selected surface gets no tint, so its paint and finish show in their true colours.
+ */
+export function SurfaceHighlight({ size, selected, hovered, offset = OFFSET }: Props) {
   if (!selected && !hovered) return null;
   const { width: w, height: h } = size;
-  const opacity = selected ? 0.05 : 0.05;
 
   const edges: { pos: [number, number, number]; dim: [number, number] }[] = [
     { pos: [0, h / 2 - BORDER / 2, 0], dim: [w, BORDER] },
@@ -26,11 +30,13 @@ export function SurfaceHighlight({ size, selected, hovered }: Props) {
   ];
 
   return (
-    <group position={[0, 0, OFFSET]} name="surface-highlight">
-      <mesh renderOrder={2}>
-        <planeGeometry args={[w, h]} />
-        <meshBasicMaterial color={HIGHLIGHT_COLOR} transparent opacity={opacity} depthWrite={false} />
-      </mesh>
+    <group position={[0, 0, offset]} name="surface-highlight">
+      {!selected && (
+        <mesh renderOrder={2}>
+          <planeGeometry args={[w, h]} />
+          <meshBasicMaterial color={HIGHLIGHT_COLOR} transparent opacity={0.05} depthWrite={false} />
+        </mesh>
+      )}
       {selected &&
         edges.map((e, i) => (
           <mesh key={i} position={e.pos} renderOrder={3}>

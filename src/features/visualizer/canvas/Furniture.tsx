@@ -2,9 +2,9 @@ import { useEffect, useMemo } from 'react';
 import { RoundedBox, useGLTF, useTexture } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import { Box3, Color, Group, MeshPhysicalMaterial, RepeatWrapping, Vector2, Vector3 } from 'three';
-import { LIVING } from '../rooms/livingRoom';
+import { FURNITURE } from '../rooms/livingRoom';
 
-const { width: W, depth: D } = LIVING;
+const F = FURNITURE;
 const BRASS = { color: '#c49a55', metalness: 0.85, roughness: 0.3 } as const;
 
 /** Furniture swallows clicks and hover so walls behind it are not selected by accident. */
@@ -139,7 +139,8 @@ function FloorLamp({ position }: { position: [number, number, number] }) {
       ))}
       <mesh position={[0, 1.42, 0]}>
         <cylinderGeometry args={[0.21, 0.23, 0.32, 40, 1, true]} />
-        <meshStandardMaterial color={shade} emissive={shade} emissiveIntensity={0.9} side={2} roughness={1} />
+        {/* Bright enough to pass the bloom threshold (Effects.tsx), so the shade glows. */}
+        <meshStandardMaterial color={shade} emissive={shade} emissiveIntensity={1.6} side={2} roughness={1} />
       </mesh>
       <pointLight position={[0, 1.35, 0]} intensity={1.6} distance={3.5} decay={2} color="#ffc98a" />
     </group>
@@ -169,16 +170,17 @@ export function Furniture() {
   return (
     <group onClick={block} onPointerOver={block}>
       <Rug />
-      <Sofa position={[-W / 2 + 0.62, 0, 0.15]} rotationY={Math.PI / 2} />
-      <Armchair position={[W / 2 - 0.85, 0, 0.35]} rotationY={-Math.PI / 2 + 0.25} />
-      <Model url={MODELS.coffeeTable} height={0.42} position={[-0.15, 0, 0.2]} />
+      <Sofa position={F.sofa.position} rotationY={F.sofa.rotationY} />
+      {/* Positions and floor areas are in FURNITURE, which keeps the partition out of the furniture. */}
+      <Armchair position={F.armchair.position} rotationY={F.armchair.rotationY} />
+      <Model url={MODELS.coffeeTable} height={0.42} position={F.coffeeTable.position} />
       <Model url={MODELS.vaseWhite} height={0.3} position={[-0.25, 0.42, 0.12]} />
       <Model url={MODELS.vaseBrass} height={0.22} position={[0.02, 0.42, 0.3]} />
-      <FloorLamp position={[W / 2 - 0.42, 0, -D / 2 + 0.75]} />
-      <SideTable position={[W / 2 - 0.5, 0, 1.25]} />
-      <Model url={MODELS.smallPlant} height={0.28} position={[W / 2 - 0.5, 0.56, 1.25]} />
-      <Model url={MODELS.plant} height={1.25} position={[-W / 2 + 0.5, 0, -D / 2 + 0.55]} rotationY={0.6} />
-      <Model url={MODELS.vaseTall} height={0.7} position={[-W / 2 + 0.4, 0, 1.75]} />
+      <FloorLamp position={F.floorLamp.position} />
+      <SideTable position={F.sideTable.position} />
+      <Model url={MODELS.smallPlant} height={0.28} position={[F.sideTable.position[0], 0.56, F.sideTable.position[2]]} />
+      <Model url={MODELS.plant} height={1.25} position={F.plant.position} rotationY={F.plant.rotationY} />
+      <Model url={MODELS.vaseTall} height={0.7} position={F.vaseTall.position} />
     </group>
   );
 }

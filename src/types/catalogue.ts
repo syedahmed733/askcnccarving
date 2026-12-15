@@ -1,4 +1,5 @@
-export type SurfaceType = 'wall' | 'ceiling';
+/** 'partition' is a freestanding framed screen; it takes cut-out (grill) designs. */
+export type SurfaceType = 'wall' | 'ceiling' | 'partition';
 
 export type CategoryId =
   | 'acrylic-grill-work'
@@ -49,6 +50,7 @@ export interface Product {
   thumb: string;
   imageAspect: number;
   design: DesignTexture | null;
+  /** Walls and/or ceiling, from the catalogue. Partitions are decided by design kind (catalogueService). */
   surfaces: SurfaceType[];
   verified: boolean;
   source: { catalogue: string; page: number };
