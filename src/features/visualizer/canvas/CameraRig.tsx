@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { CameraControls, type CameraControlsImpl } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import type { Object3D } from 'three';
+import { Box3, Vector3, type Object3D } from 'three';
 import { useVisualizerStore } from '../../../store/visualizerStore';
 import type { RoomDefinition } from '../../../types/visualizer';
-import { partitionCameraView, partitionFaceAt } from '../rooms/livingRoom';
+import { CAMERA_BOUNDS, partitionCameraView, partitionFaceAt } from '../rooms/livingRoom';
 import { cameraBridge, cameraPosition, moveCamera } from './cameraBridge';
 
 export const COLLIDER_FLAG = 'cameraCollider';
@@ -32,6 +32,11 @@ export function CameraRig({ room }: { room: RoomDefinition }) {
       if (o.userData[COLLIDER_FLAG]) colliders.push(o);
     });
     controls.colliderMeshes = colliders;
+
+    // Hard limit: the camera itself (not just its target) is held inside the room box, so a full
+    // 360 orbit or zoom cannot carry it through a wall, the floor or the ceiling.
+    controls.setBoundary(new Box3(new Vector3(...CAMERA_BOUNDS.min), new Vector3(...CAMERA_BOUNDS.max)));
+    controls.boundaryEnclosesCamera = true;
 
     moveCamera(room.defaultCamera, false);
 

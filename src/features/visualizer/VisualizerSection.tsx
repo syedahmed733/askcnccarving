@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useProgress } from '@react-three/drei';
 import { Icon } from '../../components/common/Icon';
+import { openSharedConfiguration } from '../quotation/configLink';
+import { QuotationDialog, RequestQuotationButton } from '../quotation/QuotationDialog';
 import { RoomCanvas } from './canvas/RoomCanvas';
 import { useDesignActions } from './hooks/useDesignActions';
 import { livingRoom } from './rooms/livingRoom';
@@ -12,6 +14,9 @@ import { SurfaceDetails } from './ui/SurfaceDetails';
 import { SurfaceList } from './ui/SurfaceList';
 import { useVisualizerStore } from '../../store/visualizerStore';
 import type { Product } from '../../types/catalogue';
+
+// A link from a quotation request (?design=...) opens the customer's room.
+openSharedConfiguration(useVisualizerStore.getState().loadConfiguration);
 
 let webglSupport: boolean | undefined;
 
@@ -113,6 +118,7 @@ export default function VisualizerSection() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<Product | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [quoteOpen, setQuoteOpen] = useState(false);
   const [webgl] = useState(hasWebGL);
   const selectedLabel = useVisualizerStore((s) => room.surfaces.find((x) => x.id === s.selectedSurfaceId)?.label);
   const message = useAnnouncer((s) => s.message);
@@ -165,13 +171,20 @@ export default function VisualizerSection() {
             <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
               <CanvasToolbar fullscreenTarget={stageRef} />
             </div>
-            <button
-              type="button"
-              onClick={() => setDetailsOpen(true)}
-              className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-label text-on-primary shadow-md lg:hidden"
-            >
-              <Icon name="sliders" className="size-4" /> Details
-            </button>
+            <div className="absolute bottom-3 left-3 flex gap-2 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setDetailsOpen(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-label text-on-primary shadow-md"
+              >
+                <Icon name="sliders" className="size-4" /> Details
+              </button>
+              <RequestQuotationButton
+                room={room}
+                onClick={() => setQuoteOpen(true)}
+                pill
+              />
+            </div>
             {exploring.active && (
               <p className="pointer-events-none absolute right-4 bottom-3 hidden text-xs text-foreground-muted/80 md:block">
                 Drag to look around · Scroll to zoom · Click a wall, the ceiling or the partition to select it
@@ -192,6 +205,7 @@ export default function VisualizerSection() {
           <div className="border-b border-line p-6">
             <p className="mb-3 text-caption tracking-[0.18em] text-foreground-subtle uppercase">Surfaces</p>
             <SurfaceList room={room} />
+            <RequestQuotationButton room={room} onClick={() => setQuoteOpen(true)} className="mt-4 w-full" />
           </div>
           <div className="flex-1 p-6">
             <p className="mb-3 text-caption tracking-[0.18em] text-foreground-subtle uppercase">Applied design</p>
@@ -205,6 +219,7 @@ export default function VisualizerSection() {
 
       <PreviewDialog product={preview} onClose={() => setPreview(null)} />
       <DetailsSheet open={detailsOpen} onClose={() => setDetailsOpen(false)} />
+      <QuotationDialog room={room} open={quoteOpen} onClose={() => setQuoteOpen(false)} />
       <div aria-live="polite" className="sr-only">
         {message}
       </div>

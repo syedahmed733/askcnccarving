@@ -18,11 +18,12 @@ export function defaultOptions(product: Product, surfaceType: SurfaceType): Desi
         ? { layout: 'full', panelCount: 3, finish: 'white', backlight: true }
         : { layout: 'panels', panelCount: 3, finish: 'white', backlight: true };
     case 'sandstone':
-      return { layout: ceiling ? 'full' : 'panels', panelCount: 1, finish: 'natural', backlight: !ceiling };
+      return { layout: ceiling ? 'full' : 'panels', panelCount: 1, finish: 'natural', backlight: true };
+    // A carved ceiling border glows by default; the downlights that used to sit on it are gone.
     case 'mdf-3d-boards':
-      return { layout: 'full', panelCount: 3, finish: 'white', backlight: false };
+      return { layout: 'full', panelCount: 3, finish: 'white', backlight: ceiling };
     default:
-      return { layout: 'full', panelCount: 3, finish: 'natural', backlight: false };
+      return { layout: 'full', panelCount: 3, finish: 'natural', backlight: ceiling };
   }
 }
 

@@ -11,6 +11,7 @@ import { Furniture } from './Furniture';
 import { Lighting } from './Lighting';
 import { PartitionMesh } from './PartitionMesh';
 import { useQuality } from './quality';
+import { CaptureBridge } from './roomCapture';
 import { RoomShell } from './RoomShell';
 import { SurfaceMesh } from './SurfaceMesh';
 
@@ -38,6 +39,7 @@ export function RoomCanvas({ room }: { room: RoomDefinition }) {
         <Effects />
       </Suspense>
       <CameraRig room={room} />
+      <CaptureBridge />
     </Canvas>
   );
 }

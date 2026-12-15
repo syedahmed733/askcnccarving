@@ -2,15 +2,12 @@ import { useEffect, useMemo } from 'react';
 import { MeshReflectorMaterial, useTexture } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import { BoxGeometry, Color, InstancedMesh, MeshStandardMaterial, Object3D, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
-import { catalogueService } from '../../../services/catalogueService';
 import { useVisualizerStore } from '../../../store/visualizerStore';
 import type { PaintLightLevel } from '../../../types/visualizer';
 import { ledLitPaint } from '../materials/backlight';
 import { LED_COLOR, paintColor } from '../materials/finishes';
 import { getSurface, LIVING, ROOM_Z } from '../rooms/livingRoom';
 import { COLLIDER_FLAG } from './CameraRig';
-import { GRILL_BORDER_DEPTH } from './designs/GrillDesign';
-import { RELIEF_BORDER_DEPTH } from './designs/ReliefDesign';
 import { WALNUT_URL } from './designs/useDesignTextures';
 import { BacklightGlow, EdgeGlow } from './Glow';
 import { useQuality } from './quality';
@@ -77,7 +74,7 @@ const TRAY_PAINT_LIGHT_LEVEL: PaintLightLevel = { high: 0.17, low: 0.17 };
 const STEP_PAINT_LIGHT_LEVEL: PaintLightLevel = { high: 0.49, low: 0.63 };
 
 /**
- * Drop-ceiling border with a recessed tray, warm LED cove and downlights.
+ * Drop-ceiling border with a recessed tray, and warm LED cove.
  * The customizable ceiling surface is the underside of the border (SurfaceMesh);
  * the step and the tray take the same paint but no design.
  */
@@ -129,6 +126,7 @@ function TrayCeiling() {
   );
 }
 
+/** Wall-wash light positions (Lighting.tsx). No fittings are drawn: the ceiling shows no lights. */
 export const DOWNLIGHTS: { pos: [number, number, number]; aim: [number, number, number] }[] = [
   // Front (feature) wall
   { pos: [-1.6, DH - 0.005, FZ + 0.3], aim: [-1.6, 0.2, FZ] },
@@ -145,33 +143,6 @@ export const DOWNLIGHTS: { pos: [number, number, number]; aim: [number, number, 
   { pos: [-1.6, DH - 0.005, BZ - 0.3], aim: [-1.6, 0.2, BZ] },
   { pos: [1.6, DH - 0.005, BZ - 0.3], aim: [1.6, 0.2, BZ] },
 ];
-
-function DownlightFittings() {
-  const glow = new Color('#fff1dc').multiplyScalar(6);
-  // With boards on the border, the fittings sit on the board face instead of behind it.
-  const kind = useVisualizerStore((s) => {
-    const id = s.surfaces.ceiling?.productId;
-    return id ? catalogueService.getProduct(id)?.design?.kind : undefined;
-  });
-  const boardDepth = kind === 'grill' ? GRILL_BORDER_DEPTH : kind === 'relief' ? RELIEF_BORDER_DEPTH : 0;
-  const drop = kind ? DH - CEILING.position[1] + boardDepth + 0.003 : 0;
-  return (
-    <>
-      {DOWNLIGHTS.map((d, i) => (
-        <group key={i} position={[d.pos[0], d.pos[1] - drop, d.pos[2]]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]} raycast={() => null}>
-            <ringGeometry args={[0.035, 0.05, 32]} />
-            <meshStandardMaterial color="#d9d4cc" metalness={0.6} roughness={0.3} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} raycast={() => null}>
-            <circleGeometry args={[0.035, 32]} />
-            <meshBasicMaterial color={glow} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-    </>
-  );
-}
 
 /** Fluted walnut columns either side of the feature wall, with vertical LED strips. */
 function FlutedColumns() {
@@ -261,7 +232,6 @@ export function RoomShell() {
     <>
       <MarbleFloor />
       <TrayCeiling />
-      <DownlightFittings />
       <FlutedColumns />
       <ShadowGap />
     </>

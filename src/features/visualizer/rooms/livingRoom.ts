@@ -207,6 +207,14 @@ const CAMERA_BOX = {
   x: [-W / 2 + CAMERA_WALL_GAP, W / 2 - CAMERA_WALL_GAP],
   z: [FZ + CAMERA_WALL_GAP, BZ - CAMERA_WALL_GAP],
 };
+/**
+ * Box the camera and its look-at point must stay in, so orbiting never leaves the room.
+ * Vertically it stops below the drop ceiling and above the floor.
+ */
+export const CAMERA_BOUNDS = {
+  min: [CAMERA_BOX.x[0], 0.3, CAMERA_BOX.z[0]],
+  max: [CAMERA_BOX.x[1], DH - 0.25, CAMERA_BOX.z[1]],
+} as const;
 
 /** A partition on the front or back wall faces along x; on a side wall, along z. */
 const facesX = (mount: PartitionMount) => mount.wall === 'front' || mount.wall === 'back';
