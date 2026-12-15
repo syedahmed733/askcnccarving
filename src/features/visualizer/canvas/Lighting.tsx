@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { Environment } from '@react-three/drei';
 import { Object3D } from 'three';
 import { DOWNLIGHTS } from './RoomShell';
-import { useQuality } from './quality';
 
 const WARM = '#ffe2c2'; // about 3500 K
 
@@ -30,17 +29,18 @@ function Downlight({ pos, aim }: { pos: [number, number, number]; aim: [number, 
   );
 }
 
+/**
+ * The same lights at every quality level. Shaders are built for the number of lights in the
+ * scene, so adding or removing lights would recompile every material in the room.
+ */
 export function Lighting() {
-  const quality = useQuality((s) => s.quality);
-  // Low quality keeps the feature-wall lights only.
-  const lights = quality === 'high' ? DOWNLIGHTS : DOWNLIGHTS.slice(0, 3);
   return (
     <>
-      {/* Indoor HDRI (CC0, Poly Haven) for soft fill light and reflections on metal and marble. */}
-      <Environment files="/assets/hdri/lythwood_lounge_1k.hdr" environmentIntensity={0.32} />
+      {/* Indoor HDRI (CC0, Poly Haven) for soft fill light and reflections on metal and marble, at 512 px (scripts/optimize_assets.mjs). */}
+      <Environment files="/assets/hdri/lythwood_lounge_512.hdr" environmentIntensity={0.32} />
       {/* Ground colour stands in for warm light bounced off the floor, so ceiling designs are not left dark. */}
       <hemisphereLight args={['#fff4e6', '#cdb79c', 0.55]} />
-      {lights.map((d, i) => (
+      {DOWNLIGHTS.map((d, i) => (
         <Downlight key={i} pos={d.pos} aim={d.aim} />
       ))}
     </>

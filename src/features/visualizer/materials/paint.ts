@@ -80,7 +80,9 @@ export interface PaintMaterial extends MeshStandardMaterial {
  * surface) equals `lightLevel`; brighter and darker elsewhere in proportion.
  */
 export function createPaintMaterial(hex: string, lightLevel: number, side?: Side): PaintMaterial {
-  const material = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.93, metalness: 0, side }) as PaintMaterial;
+  const material = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.93, metalness: 0 }) as PaintMaterial;
+  // Set only when given: three.js warns about parameters passed as undefined.
+  if (side !== undefined) material.side = side;
   material.userData = { paint: { value: paintRadiance(hex) }, lightLevel: { value: lightLevel } };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.paintRadiance = material.userData.paint;

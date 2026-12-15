@@ -1,14 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useTexture } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { NoColorSpace, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import type { Texture } from 'three';
 import type { DesignTexture } from '../../../../types/catalogue';
 import type { TextureTransform } from '../../materials/textureTransform';
+import { setTiling, tiledCopy } from '../textures';
 
-export const WALNUT_URL = '/assets/textures/smoked_walnut_veneer/diffuse.jpg';
+export const WALNUT_URL = '/assets/textures/smoked_walnut_veneer/diffuse.webp';
 
 type Key = 'map' | 'alphaMap' | 'normalMap' | 'wood';
 export type DesignTextures = Partial<Record<Key, Texture>>;
+
+const isColour = (key: Key) => key === 'map' || key === 'wood';
 
 export function designUrls(design: DesignTexture, wood: boolean): Partial<Record<Key, string>> {
   const urls: Partial<Record<Key, string>> = {};
@@ -29,26 +32,29 @@ export function useDesignTextures(
   transform: TextureTransform,
   woodRepeat: [number, number],
 ): DesignTextures {
-  const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   // Stable input object: drei re-keys its result whenever the input identity changes.
   const urls = useMemo(() => designUrls(design, wood) as Record<string, string>, [design, wood]);
-  const loaded = useTexture(urls) as DesignTextures;
+  // The originals get the same GPU settings as the copies below, so drei's upload of each is reused (see textures.ts).
+  const prepare = useCallback(
+    // drei passes the loaded list in input order (its types say keyed object; both are handled).
+    (loaded: Texture | Texture[] | Record<string, Texture>) => {
+      const list = Array.isArray(loaded) ? loaded : 'isTexture' in loaded ? [loaded as Texture] : Object.values(loaded);
+      Object.keys(urls).forEach((key, i) => list[i] && setTiling(list[i], isColour(key as Key)));
+    },
+    [urls],
+  );
+  const loaded = useTexture(urls, prepare) as DesignTextures;
 
   const textures = useMemo(() => {
-    const anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
     const out: DesignTextures = {};
     for (const [key, source] of Object.entries(loaded) as [Key, Texture][]) {
-      const t = source.clone();
-      t.wrapS = t.wrapT = RepeatWrapping;
+      const t = tiledCopy(source, isColour(key));
       t.center.set(0.5, 0.5);
-      t.anisotropy = anisotropy;
-      t.colorSpace = key === 'map' || key === 'wood' ? SRGBColorSpace : NoColorSpace;
-      t.needsUpdate = true;
       out[key] = t;
     }
     return out;
-  }, [loaded, gl]);
+  }, [loaded]);
 
   useEffect(() => () => Object.values(textures).forEach((t) => t.dispose()), [textures]);
 

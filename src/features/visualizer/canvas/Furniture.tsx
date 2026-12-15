@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { RoundedBox, useGLTF, useTexture } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Box3, Color, Group, MeshPhysicalMaterial, RepeatWrapping, Vector2, Vector3 } from 'three';
+import { Box3, Color, Group, MeshPhysicalMaterial, Vector2, Vector3 } from 'three';
 import { FURNITURE } from '../rooms/livingRoom';
+import { tiledCopy, tiledData } from './textures';
 
 const F = FURNITURE;
 const BRASS = { color: '#c49a55', metalness: 0.85, roughness: 0.3 } as const;
@@ -10,15 +11,18 @@ const BRASS = { color: '#c49a55', metalness: 0.85, roughness: 0.3 } as const;
 /** Furniture swallows clicks and hover so walls behind it are not selected by accident. */
 const block = (e: ThreeEvent<PointerEvent | MouseEvent>) => e.stopPropagation();
 
+/** Built by scripts/optimize_assets.mjs: meshopt-compressed meshes, WebP textures. */
 const MODELS = {
-  coffeeTable: '/assets/models/coffee_table_round_01/coffee_table_round_01.gltf',
-  plant: '/assets/models/potted_plant_02/potted_plant_02.gltf',
-  smallPlant: '/assets/models/potted_plant_04/potted_plant_04.gltf',
-  vaseWhite: '/assets/models/ceramic_vase_01/ceramic_vase_01.gltf',
-  vaseTall: '/assets/models/ceramic_vase_03/ceramic_vase_03.gltf',
-  vaseBrass: '/assets/models/brass_vase_01/brass_vase_01.gltf',
+  coffeeTable: '/assets/models/coffee_table_round_01.glb',
+  plant: '/assets/models/potted_plant_02.glb',
+  smallPlant: '/assets/models/potted_plant_04.glb',
+  vaseWhite: '/assets/models/ceramic_vase_01.glb',
+  vaseTall: '/assets/models/ceramic_vase_03.glb',
+  vaseBrass: '/assets/models/brass_vase_01.glb',
 };
-Object.values(MODELS).forEach((u) => useGLTF.preload(u));
+/** No Draco: the models use meshopt, whose decoder is bundled (Draco's would come from a CDN). */
+const USE_DRACO = false;
+Object.values(MODELS).forEach((u) => useGLTF.preload(u, USE_DRACO));
 
 /** Poly Haven model scaled to a real height and placed with its base on the floor. */
 function Model({ url, height, position, rotationY = 0 }: {
@@ -27,7 +31,7 @@ function Model({ url, height, position, rotationY = 0 }: {
   position: [number, number, number];
   rotationY?: number;
 }) {
-  const { scene } = useGLTF(url);
+  const { scene } = useGLTF(url, USE_DRACO);
   const object = useMemo(() => {
     const clone = scene.clone(true);
     const box = new Box3().setFromObject(clone);
@@ -45,12 +49,10 @@ function Model({ url, height, position, rotationY = 0 }: {
 
 /** Solid fabric colour with the weave from a CC0 normal map (the photo colours are not used). */
 function useFabric(normalUrl: string, color: string, repeat: number, sheen = 0.5) {
-  const normal = useTexture(normalUrl);
+  const normal = useTexture(normalUrl, tiledData);
   const material = useMemo(() => {
-    const n = normal.clone();
-    n.wrapS = n.wrapT = RepeatWrapping;
+    const n = tiledCopy(normal, false);
     n.repeat.set(repeat, repeat);
-    n.needsUpdate = true;
     return new MeshPhysicalMaterial({
       normalMap: n,
       normalScale: new Vector2(1, 1),
@@ -65,8 +67,8 @@ function useFabric(normalUrl: string, color: string, repeat: number, sheen = 0.5
   return material;
 }
 
-const BOUCLE = '/assets/textures/wool_boucle/nor_gl.jpg';
-const HERRINGBONE = '/assets/textures/poly_wool_herringbone/nor_gl.jpg';
+const BOUCLE = '/assets/textures/wool_boucle/nor_gl.webp';
+const HERRINGBONE = '/assets/textures/poly_wool_herringbone/nor_gl.webp';
 
 /** Low modern sofa in cream boucle with navy and woven cushions. */
 function Sofa({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo } from 'react';
 import { useTexture } from '@react-three/drei';
-import { Color, DoubleSide, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
+import { Color, DoubleSide, MeshStandardMaterial } from 'three';
 import { catalogueService } from '../../../services/catalogueService';
 import { useVisualizerStore } from '../../../store/visualizerStore';
 import type { PartitionSize, SurfaceDefinition } from '../../../types/visualizer';
@@ -10,6 +10,7 @@ import { DesignLayer } from './DesignLayer';
 import { WALNUT_URL } from './designs/useDesignTextures';
 import { SurfaceHighlight } from './SurfaceHighlight';
 import { useSurfacePointer } from './SurfaceMesh';
+import { tiledColour, tiledCopy } from './textures';
 import { usePaintMaterial } from './usePaintMaterial';
 
 const { frame: F, depth: PD } = LIVING.partition;
@@ -22,11 +23,9 @@ const WOOD_REPEAT = { across: 0.75, along: 2.3 };
 
 /** Walnut veneer with the grain along a frame member of the given length. */
 function useWalnut(length: number, horizontal: boolean): MeshStandardMaterial {
-  const source = useTexture(WALNUT_URL);
+  const source = useTexture(WALNUT_URL, tiledColour);
   const material = useMemo(() => {
-    const t = source.clone();
-    t.wrapS = t.wrapT = RepeatWrapping;
-    t.colorSpace = SRGBColorSpace;
+    const t = tiledCopy(source, true);
     t.center.set(0.5, 0.5);
     t.rotation = horizontal ? Math.PI / 2 : 0;
     // Box UVs run 0..1 along each face; with the texture turned 90°, its axes swap.
@@ -34,8 +33,6 @@ function useWalnut(length: number, horizontal: boolean): MeshStandardMaterial {
     const along = length / WOOD_REPEAT.along;
     if (horizontal) t.repeat.set(along, across);
     else t.repeat.set(across, along);
-    t.anisotropy = 8;
-    t.needsUpdate = true;
     return new MeshStandardMaterial({ map: t, roughness: 0.5, color: '#ffffff' });
   }, [source, length, horizontal]);
   useEffect(

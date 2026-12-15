@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MeshReflectorMaterial, useTexture } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
-import { BoxGeometry, Color, InstancedMesh, MeshStandardMaterial, Object3D, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import { BoxGeometry, Color, InstancedMesh, MeshStandardMaterial, Object3D, type Texture } from 'three';
+import { CompileGate } from '../../../components/three/CompileGate';
 import { useVisualizerStore } from '../../../store/visualizerStore';
 import type { PaintLightLevel } from '../../../types/visualizer';
 import { ledLitPaint } from '../materials/backlight';
@@ -10,7 +11,8 @@ import { getSurface, LIVING, ROOM_Z } from '../rooms/livingRoom';
 import { COLLIDER_FLAG } from './CameraRig';
 import { WALNUT_URL } from './designs/useDesignTextures';
 import { BacklightGlow, EdgeGlow } from './Glow';
-import { useQuality } from './quality';
+import { useQuality, type Quality } from './quality';
+import { tiledColour, tiledCopy, tiledData } from './textures';
 import { usePaintMaterial } from './usePaintMaterial';
 
 const { width: W, depth: D, height: H, dropHeight: DH, border: B, column: C, ledGap: G } = LIVING;
@@ -21,49 +23,69 @@ const FEATURE_W = W - 2 * C - 2 * G;
 const block = (e: ThreeEvent<PointerEvent | MouseEvent>) => e.stopPropagation();
 
 function useRepeatTexture(url: string, repeat: [number, number], srgb = true): Texture {
-  const source = useTexture(url);
+  const source = useTexture(url, srgb ? tiledColour : tiledData);
   const [rx, ry] = repeat;
   const tex = useMemo(() => {
-    const t = source.clone();
-    t.wrapS = t.wrapT = RepeatWrapping;
+    const t = tiledCopy(source, srgb);
     t.repeat.set(rx, ry);
-    t.anisotropy = 8;
-    if (srgb) t.colorSpace = SRGBColorSpace;
-    t.needsUpdate = true;
     return t;
   }, [source, rx, ry, srgb]);
   useEffect(() => () => tex.dispose(), [tex]);
   return tex;
 }
 
+export const MARBLE_URL = '/assets/textures/marble_01/diffuse.webp';
+export const MARBLE_ROUGH_URL = '/assets/textures/marble_01/rough.webp';
+
+function FloorMaterial({ quality, map, rough }: { quality: Quality; map: Texture; rough: Texture }) {
+  return quality === 'high' ? (
+    <MeshReflectorMaterial
+      map={map}
+      roughnessMap={rough}
+      color="#f2ede6"
+      roughness={0.35}
+      metalness={0}
+      blur={[400, 120]}
+      resolution={512}
+      mixBlur={1}
+      mixStrength={0.55}
+      mixContrast={1}
+      depthScale={0.6}
+      minDepthThreshold={0.6}
+      maxDepthThreshold={1.3}
+      mirror={0}
+    />
+  ) : (
+    <meshStandardMaterial map={map} roughnessMap={rough} color="#f2ede6" roughness={0.3} />
+  );
+}
+
+/**
+ * Marble floor: reflective at high quality, plain at low. When the quality changes, the new
+ * floor material is compiled out of sight while the old one stays on screen, then swapped in,
+ * so the change never stalls a frame.
+ */
 function MarbleFloor() {
   const quality = useQuality((s) => s.quality);
-  const map = useRepeatTexture('/assets/textures/marble_01/diffuse.jpg', [W / 1.6, D / 1.6]);
-  const rough = useRepeatTexture('/assets/textures/marble_01/rough.jpg', [W / 1.6, D / 1.6], false);
+  const [shown, setShown] = useState(quality);
+  const map = useRepeatTexture(MARBLE_URL, [W / 1.6, D / 1.6]);
+  const rough = useRepeatTexture(MARBLE_ROUGH_URL, [W / 1.6, D / 1.6], false);
+  const floor = { rotation: [-Math.PI / 2, 0, 0] as [number, number, number], position: [0, 0, CZ] as [number, number, number] };
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, CZ]} userData={{ [COLLIDER_FLAG]: true }}>
-      <planeGeometry args={[W, D]} />
-      {quality === 'high' ? (
-        <MeshReflectorMaterial
-          map={map}
-          roughnessMap={rough}
-          color="#f2ede6"
-          roughness={0.35}
-          metalness={0}
-          blur={[400, 120]}
-          resolution={512}
-          mixBlur={1}
-          mixStrength={0.55}
-          mixContrast={1}
-          depthScale={0.6}
-          minDepthThreshold={0.6}
-          maxDepthThreshold={1.3}
-          mirror={0}
-        />
-      ) : (
-        <meshStandardMaterial map={map} roughnessMap={rough} color="#f2ede6" roughness={0.3} />
+    <>
+      <mesh {...floor} userData={{ [COLLIDER_FLAG]: true }}>
+        <planeGeometry args={[W, D]} />
+        <FloorMaterial quality={shown} map={map} rough={rough} />
+      </mesh>
+      {quality !== shown && (
+        <CompileGate key={quality} offscreen onReady={() => setShown(quality)}>
+          <mesh {...floor} raycast={() => null}>
+            <planeGeometry args={[W, D]} />
+            <FloorMaterial quality={quality} map={map} rough={rough} />
+          </mesh>
+        </CompileGate>
       )}
-    </mesh>
+    </>
   );
 }
 

@@ -1,9 +1,10 @@
 """
 Download the CC0 3D assets used by the visualizer room from Poly Haven.
 
-Usage:  python scripts/fetch_assets.py
+Usage:  python scripts/fetch_assets.py   (then: npm run assets)
 All Poly Haven assets are CC0 (public domain): https://polyhaven.com/license
-A list of what was downloaded is written to public/assets/CREDITS.md.
+The originals go to assets-src/, with a list of what was downloaded in assets-src/CREDITS.md.
+scripts/optimize_assets.mjs turns them into the files the site loads, in public/assets/.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "public" / "assets"
+OUT = ROOT / "assets-src"
 API = "https://api.polyhaven.com"
 HEADERS = {"User-Agent": "united-arts-visualizer-asset-fetch"}
 

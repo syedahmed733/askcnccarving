@@ -17,6 +17,7 @@ import {
 } from '../materials/finishes';
 import { MAX_SCALE, MIN_SCALE } from '../materials/textureTransform';
 import { cameraPosition, moveCamera } from '../canvas/cameraBridge';
+import { WALNUT_URL } from '../canvas/designs/useDesignTextures';
 import {
   getSurface,
   PARTITION_ALONG_LIMITS,
@@ -456,7 +457,7 @@ function PartitionSizeField() {
               id: f.id,
               label: f.label,
               color: f.color,
-              image: f.wood ? '/assets/textures/smoked_walnut_veneer/diffuse.jpg' : f.photo ? product.thumb : undefined,
+              image: f.wood ? WALNUT_URL : f.photo ? product.thumb : undefined,
             }))}
           custom={
             isFinishAllowed(design.kind, 'custom')
